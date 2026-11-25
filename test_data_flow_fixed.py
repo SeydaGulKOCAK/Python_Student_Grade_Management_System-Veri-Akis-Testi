@@ -14,18 +14,28 @@ def run_app(inputs: str):
     )
 
 
-# --- Bulguların düzeltildiğini doğrulayan testler ---
+# Düzeltme testleri
 
 def test_delete_without_prior_grade_no_crash():
-    """A1 & A2 Düzeltme Doğrulaması: Direkt 3 (Sil) seçildiğinde artık çökmez."""
+    """A1 düzeltmesi: Direkt 3 (Sil) seçildiğinde artık çökmez."""
     result = run_app("3\nAli\n9\n")
     assert result.returncode == 0
     assert "UnboundLocalError" not in result.stderr
     assert "Ali is not found!" in result.stdout
 
 
+def test_no_unused_argument():
+    """A2 düzeltmesi: pylint kullanılmayan parametre (W0613) bulmaz."""
+    result = subprocess.run(
+        [sys.executable, "-m", "pylint", SCRIPT,
+         "--disable=all", "--enable=unused-argument"],
+        text=True, capture_output=True, timeout=60
+    )
+    assert "unused-argument" not in result.stdout
+
+
 def test_empty_dict_average_no_crash():
-    """A3 Düzeltme Doğrulaması: Boş sözlükte ortalama alınca ZeroDivisionError vermez."""
+    """A3 düzeltmesi: Boş sözlükte ortalama ZeroDivisionError vermez."""
     result = run_app("8\n9\n")
     assert result.returncode == 0
     assert "ZeroDivisionError" not in result.stderr
@@ -33,7 +43,7 @@ def test_empty_dict_average_no_crash():
 
 
 def test_empty_dict_topper_no_crash():
-    """A4 Düzeltme Doğrulaması: Boş sözlükte topper arayınca ValueError vermez."""
+    """A4 düzeltmesi: Boş sözlükte topper ValueError vermez."""
     result = run_app("7\n9\n")
     assert result.returncode == 0
     assert "ValueError" not in result.stderr
@@ -41,23 +51,32 @@ def test_empty_dict_topper_no_crash():
 
 
 def test_add_existing_student_keeps_grade():
-    """A5 Düzeltme Doğrulaması: Aynı isimle tekrar ekleme eski notu silmez, uyarı verir."""
-    result = run_app("1\nAli\n90\n1\nAli\n70\n4\n9\n")
+    """A5 düzeltmesi: Aynı isimle tekrar ekleme eski notu ezmez, not da sorulmaz."""
+    result = run_app("1\nAli\n90\n1\nAli\n4\n9\n")
     assert result.returncode == 0
     assert "Ali already exists!" in result.stdout
+    assert result.stdout.count("Enter the grade of the student:") == 1
     assert "Ali : 90" in result.stdout
-    assert "Ali : 70" not in result.stdout
+
+
+def test_update_missing_student_does_not_ask_grade():
+    """A6 düzeltmesi: Olmayan öğrenci güncellenirken not sorulmaz."""
+    result = run_app("2\nVeli\n4\n9\n")
+    assert result.returncode == 0
+    assert "Veli is not found!" in result.stdout
+    assert "Enter the grade of the student:" not in result.stdout
+    assert "No students found yet!" in result.stdout
 
 
 def test_average_is_not_truncated():
-    """B1 Düzeltme Doğrulaması: 90 ve 85'in ortalaması 87 değil 87.5 çıkar."""
+    """B1 düzeltmesi: 90 ve 85'in ortalaması 87 değil 87.5 çıkar."""
     result = run_app("1\nAli\n90\n1\nVeli\n85\n8\n9\n")
     assert result.returncode == 0
     assert "Average grade is: 87.5" in result.stdout
 
 
 def test_invalid_input_no_crash():
-    """B2 Düzeltme Doğrulaması: Menüde ve not girişinde harf girilince program çökmez."""
+    """B2 düzeltmesi: Menüde ve not girişinde harf girilince program çökmez."""
     result = run_app("abc\n1\nAli\nxyz\n90\n4\n9\n")
     assert result.returncode == 0
     assert "ValueError" not in result.stderr
@@ -65,10 +84,10 @@ def test_invalid_input_no_crash():
     assert "Ali : 90" in result.stdout
 
 
-# --- Regresyon testleri: normal akışların bozulmadığını doğrular ---
+# Regresyon testleri
 
 def test_normal_add_and_view_flow():
-    """Normal akışın bozulmadığını doğrular (add_student -> display_all_students)."""
+    """Ekleme ve listeleme akışı bozulmadı."""
     result = run_app("1\nAyse\n90\n4\n9\n")
     assert result.returncode == 0
     assert "Added Ayse with a 90" in result.stdout
@@ -76,7 +95,7 @@ def test_normal_add_and_view_flow():
 
 
 def test_delete_existing_student():
-    """Var olan öğrenci silinir ve listeden çıkar (add_student -> del_student)."""
+    """Var olan öğrenci silinir ve listeden çıkar."""
     result = run_app("1\nAli\n90\n3\nAli\n4\n9\n")
     assert result.returncode == 0
     assert "Ali has been successfully deleted" in result.stdout
@@ -84,7 +103,7 @@ def test_delete_existing_student():
 
 
 def test_update_existing_student():
-    """Güncellenen not listede görünür (add_student -> update_student -> display)."""
+    """Güncellenen not listede görünür."""
     result = run_app("1\nAli\n90\n2\nAli\n95\n4\n9\n")
     assert result.returncode == 0
     assert "Ali with marks are updated 95" in result.stdout

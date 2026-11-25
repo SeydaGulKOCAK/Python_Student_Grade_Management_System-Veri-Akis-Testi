@@ -1,17 +1,4 @@
-"""
-Student Grade Management System (veri akış testi sonrası düzeltilmiş sürüm).
-
-Kaynak: https://github.com/vaishnavi-142006/Python_Student_Grade_Management_System
-
-Düzeltilen bulgular:
-    A1 (UR) - main içinde 'grade' tanımlanmadan del_student'a gönderiliyordu.
-    A2 (DU) - del_student içindeki 'grade' parametresi hiç kullanılmıyordu.
-    A3      - Boş sözlükte ortalama alınınca ZeroDivisionError.
-    A4      - Boş sözlükte en yüksek not aranınca ValueError.
-    A5 (DD) - Aynı isimle tekrar ekleme eski notu kullanılmadan siliyordu.
-    B1      - Ortalama tam sayı bölmesiyle (//) hesaplanıyordu.
-    B2      - Sayı yerine harf girilince program ValueError ile çöküyordu.
-"""
+"""Student Grade Management System - veri akış testi sonrası düzeltilmiş sürüm."""
 
 student_grades = {}
 
@@ -105,6 +92,26 @@ def average_marks():
     print(f"Average grade is: {average}")
 
 
+def ask_and_add():
+    """Menu 1: ask a name, then its grade (A5 fixed: grade is asked only for a new name)."""
+    name = input("Enter the name of the student:")
+    if name in student_grades:
+        print(f"{name} already exists! Use Update Student instead.")
+        return
+    grade = read_int("Enter the grade of the student:")
+    add_student(name, grade)
+
+
+def ask_and_update():
+    """Menu 2: ask a name, then its grade (A6 fixed: grade is asked only if it exists)."""
+    name = input("Enter the name of the student:")
+    if name not in student_grades:
+        print(f"{name} is not found!")
+        return
+    grade = read_int("Enter the grade of the student:")
+    update_student(name, grade)
+
+
 def main():
     """Run the main menu loop."""
     while True:
@@ -122,13 +129,9 @@ def main():
         choice = read_int("Enter your choice:")
 
         if choice == 1:
-            name = input("Enter the name of the student:")
-            grade = read_int("Enter the grade of the student:")
-            add_student(name, grade)
+            ask_and_add()
         elif choice == 2:
-            name = input("Enter the name of the student:")
-            grade = read_int("Enter the grade of the student:")
-            update_student(name, grade)
+            ask_and_update()
         elif choice == 3:
             name = input("Enter the name of the student:")
             del_student(name)
